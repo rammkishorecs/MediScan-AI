@@ -9,6 +9,77 @@ from src.recognition.paddleocr_adapter import PaddleOCRAdapter
 
 
 class TestTrOCRAdapter(unittest.TestCase):
+     
+     
+    def test_max_new_tokens_is_passed_to_model(self):
+        from unittest.mock import MagicMock
+        from PIL import Image
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        adapter = TrOCRAdapter.__new__(TrOCRAdapter)
+
+        adapter.torch = MagicMock()
+        adapter.device = "cpu"
+        adapter.max_new_tokens = 128
+
+        adapter.processor = MagicMock()
+        adapter.processor.return_value.pixel_values.to.return_value = (
+            MagicMock()
+        )
+        adapter.processor.batch_decode.return_value = ["Sample text"]
+
+        adapter.model = MagicMock()
+        adapter.model.generate.return_value = MagicMock()
+
+        with TemporaryDirectory() as temp_dir:
+            image_path = Path(temp_dir) / "sample.png"
+
+            Image.new(
+                "RGB",
+                (100, 50),
+                "white",
+            ).save(image_path)
+
+            result = adapter.recognize(str(image_path))
+
+        adapter.model.generate.assert_called_once()
+
+        _, kwargs = adapter.model.generate.call_args
+
+        self.assertEqual(kwargs["max_new_tokens"], 128)
+        self.assertEqual(result.text, "Sample text")
+
+     
+    def test_default_max_new_tokens(self):
+        from unittest.mock import patch, MagicMock
+
+        with patch.dict(
+            "sys.modules",
+            {
+                "torch": MagicMock(),
+                "transformers": MagicMock(),
+            },
+        ):
+            adapter = TrOCRAdapter.__new__(TrOCRAdapter)
+            adapter.max_new_tokens = 64
+
+            self.assertEqual(adapter.max_new_tokens, 64)
+
+    def test_custom_max_new_tokens(self):
+        adapter = TrOCRAdapter.__new__(TrOCRAdapter)
+        adapter.max_new_tokens = 128
+
+        self.assertEqual(adapter.max_new_tokens, 128)
+
+    def test_invalid_max_new_tokens(self):
+        invalid_values = [0, -1, 1.5, True, False]
+
+        for value in invalid_values:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    TrOCRAdapter(max_new_tokens=value)
+
 
     def test_missing_image_raises_error(self):
         adapter = TrOCRAdapter.__new__(TrOCRAdapter)
@@ -23,7 +94,7 @@ class TestTrOCRAdapter(unittest.TestCase):
         adapter.torch = MagicMock()
         adapter.processor = MagicMock()
         adapter.model = MagicMock()
-
+        adapter.max_new_tokens = 64
         adapter.processor.return_value.pixel_values.to.return_value = (
             "mock_pixels"
         )

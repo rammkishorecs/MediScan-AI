@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from PIL import Image
@@ -17,7 +18,17 @@ class TrOCRAdapter(OCRInterface):
         self,
         model_name: str = "microsoft/trocr-base-handwritten",
         device: str | None = None,
+        max_new_tokens: int = 64,
     ):
+        if (
+            not isinstance(max_new_tokens, int)
+            or isinstance(max_new_tokens, bool)
+            or max_new_tokens <= 0
+        ):
+            raise ValueError(
+                "max_new_tokens must be a positive integer."
+            )
+
         try:
             import torch
             from transformers import (
@@ -48,6 +59,7 @@ class TrOCRAdapter(OCRInterface):
         self.model.eval()
 
         self.model_name = model_name
+        self.max_new_tokens = max_new_tokens
 
     def recognize(self, image_path: str) -> OCRResult:
         """
@@ -76,7 +88,8 @@ class TrOCRAdapter(OCRInterface):
 
         with self.torch.inference_mode():
             generated_ids = self.model.generate(
-                pixel_values
+                pixel_values,
+                max_new_tokens=self.max_new_tokens,
             )
 
         text = self.processor.batch_decode(
