@@ -35,3 +35,5 @@ htmlcov/
 
 # Logs
 *.log
+# Public research datasets
+data/public_sources/
