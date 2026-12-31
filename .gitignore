@@ -1,0 +1,37 @@
+
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Package cache and environment variables
+.cache/
+.env
+.env.*
+
+# Prescription data - private
+data/incoming/
+data/processed/
+data/MediScan_Dataset/
+
+# Generated files
+outputs/
+results/
+models/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
